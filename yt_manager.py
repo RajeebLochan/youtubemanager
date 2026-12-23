@@ -1,14 +1,27 @@
 import json
+import os
+
+# Keep the data file next to this script, so running it from another folder
+# does not start a new, empty list (or write to the wrong place).
+DATA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'youtube.txt')
 
 def load_data():
     try:
-        with open('youtube.txt', 'r') as file:
-            return json.load(file)
+        with open(DATA_FILE, 'r') as file:
+            content = file.read()
     except FileNotFoundError:
         return []
+    if not content.strip():
+        return []
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError as e:
+        # Stop instead of carrying on with an empty list, which the next save
+        # would write over the user's file.
+        raise SystemExit(f"Could not read {DATA_FILE}: not valid JSON ({e}). Fix or move the file and try again.")
 
 def save_data_helper(videos):
-    with open('youtube.txt', 'w') as file:
+    with open(DATA_FILE, 'w') as file:
         json.dump(videos, file, indent=4)
 
 def list_all_videos(videos):
@@ -78,4 +91,7 @@ def main():
                 print("Invalid choice!")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        print("\nExiting.")
